@@ -7,3 +7,11 @@ target/
 
 # Credenciais do banco Neon (nuvem)
 .env.neon
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Configuracao local com senhas (use variaveis de ambiente ou este arquivo, nunca o appsettings.json)
+appsettings.Development.json

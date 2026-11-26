@@ -1,0 +1,5 @@
+@EcoCiclo.Api_HostAddress = http://localhost:5231
+
+GET {{EcoCiclo.Api_HostAddress}}/health
+
+###
