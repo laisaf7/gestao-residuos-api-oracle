@@ -22,10 +22,10 @@ O cliente principal é o app Android [EcoCiclo](https://github.com/laisaf7/eco-c
 | Spring Data JPA (Hibernate) | Acesso ao banco |
 | Spring Security + JWT | Login e permissões por perfil |
 | Flyway | Migrações versionadas do banco (`src/main/resources/db/migration`) |
-| PostgreSQL 16 | Banco (Docker local; Neon em produção) |
-| H2 (modo PostgreSQL) | Testes automatizados, com Flyway desligado |
+| Oracle (ojdbc11) | Banco (Oracle XE 21 no Docker local; Oracle da FIAP na entrega) |
+| H2 (modo Oracle) | Testes automatizados, com Flyway desligado |
 | springdoc-openapi | Swagger |
-| Docker / docker-compose | Execução local e imagem do Render |
+| Docker / docker-compose | Execução local (API + Oracle XE) |
 
 ## 3. Camadas
 
@@ -35,7 +35,7 @@ Requisição HTTP
   -> controller (rotas, @Valid nos DTOs de entrada)
   -> service (regras de negócio, transações)
   -> repository (Spring Data JPA)
-  -> PostgreSQL
+  -> Oracle
 Erros -> exception/GlobalExceptionHandler (BusinessException 422, ResourceNotFoundException 404,
          AccessDenied 403, erros do Spring mantêm o próprio status)
 ```
@@ -123,14 +123,14 @@ Foto só JPEG e até 1 MB. Só o autor edita; o autor ou um `ADMIN` exclui.
 
 **Para mudar o banco:** crie `V12__descricao.sql`. Nunca edite uma migração que já rodou em
 produção: o Flyway confere o checksum e a API não sobe. Teste a sequência inteira num
-PostgreSQL vazio antes do push, por exemplo:
+Oracle vazio antes do push, subindo a API contra um container limpo:
 
 ```bash
-docker run -d --rm --name pg-teste -e POSTGRES_PASSWORD=x -e POSTGRES_DB=t postgres:16-alpine
-for f in $(ls src/main/resources/db/migration/V*.sql | sort -V); do
-  docker exec -i pg-teste psql -v ON_ERROR_STOP=1 -U postgres -d t < "$f" || break
-done
-docker rm -f pg-teste
+docker run -d --rm --name ora-teste -p 127.0.0.1:1521:1521 -e ORACLE_PASSWORD=x \n  -e APP_USER=residuos -e APP_USER_PASSWORD=residuos_pass gvenzl/oracle-xe:21-slim-faststart
+# espere "DATABASE IS READY TO USE!" em: docker logs -f ora-teste
+mvn -q package -DskipTests && JWT_SECRET=<chave-longa> java -jar target/gestao-residuos-api.jar
+# o log deve mostrar "Successfully applied N migrations"
+docker rm -f ora-teste
 ```
 
 ## 8. Execução e deploy
@@ -139,13 +139,7 @@ docker rm -f pg-teste
 |---|---|
 | Local com Docker | `docker compose up --build` (variáveis no `.env`, a partir do `.env.example`) |
 | Local sem Docker | `mvn spring-boot:run` com `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_SECRET` |
-| Produção | Render (Docker) publica sozinho a cada push na `main`; o Flyway roda as migrações novas na subida. Banco no Neon |
-
-Variáveis no Render: `DB_URL` (`jdbc:postgresql://<host>/<banco>?sslmode=require`),
-`DB_USERNAME`, `DB_PASSWORD` e `JWT_SECRET`. A porta vem de `PORT`.
-
-O plano grátis do Render desliga a API depois de um tempo parada e leva cerca de 50 s
-para religar; um ping a cada 10 min em `/actuator/health` (cron-job.org) evita isso.
+| Oracle da FIAP | `DB_URL=jdbc:oracle:thin:@oracle.fiap.com.br:1521/ORCL`, `DB_USERNAME` = RM; o schema precisa estar sem as tabelas da fase anterior |
 
 ## 9. Testes
 

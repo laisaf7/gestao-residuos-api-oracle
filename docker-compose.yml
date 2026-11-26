@@ -1,24 +1,24 @@
 services:
-
   db:
-    image: postgres:16-alpine
-    container_name: residuos-postgres
+    image: gvenzl/oracle-xe:21-slim-faststart
+    container_name: residuos-oracle
     environment:
-      POSTGRES_DB: residuos
-      POSTGRES_USER: ${DB_USERNAME:-residuos_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-residuos_pass}
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:-oracle_sys_pass}
+      # Cria o usuario/schema da aplicacao no PDB XEPDB1
+      APP_USER: ${DB_USERNAME:-residuos}
+      APP_USER_PASSWORD: ${DB_PASSWORD:-residuos_pass}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:1521:1521"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - oracle-data:/opt/oracle/oradata
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d residuos"]
-      interval: 5s
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
+      start_period: 30s
     networks:
       - residuos-network
-
   api:
     build:
       context: .
@@ -28,8 +28,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://db:5432/residuos
-      DB_USERNAME: ${DB_USERNAME:-residuos_user}
+      DB_URL: jdbc:oracle:thin:@db:1521/XEPDB1
+      DB_USERNAME: ${DB_USERNAME:-residuos}
       DB_PASSWORD: ${DB_PASSWORD:-residuos_pass}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
@@ -38,10 +38,8 @@ services:
       - "127.0.0.1:8080:8080"
     networks:
       - residuos-network
-
 networks:
   residuos-network:
     driver: bridge
-
 volumes:
-  postgres-data:
+  oracle-data:

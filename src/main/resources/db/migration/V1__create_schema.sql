@@ -38,12 +38,12 @@ CREATE SEQUENCE SEQ_NOTIFICACAO
 -- ============================================================
 
 CREATE TABLE TIPO_RESIDUO (
-    ID_TIPO_RESIDUO        BIGINT       NOT NULL,
-    NOME                    VARCHAR(100)    NOT NULL,
-    CATEGORIA               VARCHAR(50)     NOT NULL,
-    COR_IDENTIFICACAO       VARCHAR(30),
-    DESTINACAO_CORRETA      VARCHAR(300)    NOT NULL,
-    IMPACTO_AMBIENTAL       VARCHAR(500),
+    ID_TIPO_RESIDUO        NUMBER(19)       NOT NULL,
+    NOME                    VARCHAR2(100 CHAR)    NOT NULL,
+    CATEGORIA               VARCHAR2(50 CHAR)     NOT NULL,
+    COR_IDENTIFICACAO       VARCHAR2(30 CHAR),
+    DESTINACAO_CORRETA      VARCHAR2(300 CHAR)    NOT NULL,
+    IMPACTO_AMBIENTAL       VARCHAR2(500 CHAR),
     ATIVO                   CHAR(1)          DEFAULT 'S' NOT NULL,
 
     CONSTRAINT PK_TIPO_RESIDUO
@@ -62,21 +62,21 @@ CREATE TABLE TIPO_RESIDUO (
 -- ============================================================
 
 CREATE TABLE PONTO_COLETA (
-    ID_PONTO_COLETA             BIGINT       NOT NULL,
-    ID_TIPO_RESIDUO             BIGINT       NOT NULL,
-    NOME                        VARCHAR(120)     NOT NULL,
-    DESCRICAO                   VARCHAR(300),
-    ENDERECO                    VARCHAR(200),
-    BAIRRO                      VARCHAR(100),
-    CIDADE                      VARCHAR(100),
+    ID_PONTO_COLETA             NUMBER(19)       NOT NULL,
+    ID_TIPO_RESIDUO             NUMBER(19)       NOT NULL,
+    NOME                        VARCHAR2(120 CHAR)     NOT NULL,
+    DESCRICAO                   VARCHAR2(300 CHAR),
+    ENDERECO                    VARCHAR2(200 CHAR),
+    BAIRRO                      VARCHAR2(100 CHAR),
+    CIDADE                      VARCHAR2(100 CHAR),
     ESTADO                      CHAR(2),
-    CEP                         VARCHAR(10),
-    CAPACIDADE_KG               NUMERIC(10,2)      NOT NULL,
-    QUANTIDADE_ATUAL_KG         NUMERIC(10,2)      DEFAULT 0 NOT NULL,
-    PERCENTUAL_OCUPACAO         NUMERIC(6,2)       DEFAULT 0 NOT NULL,
-    LIMITE_ALERTA_PERCENTUAL    NUMERIC(5,2)       DEFAULT 80 NOT NULL,
-    STATUS                      VARCHAR(20)       DEFAULT 'DISPONIVEL' NOT NULL,
-    DATA_INSTALACAO             DATE              DEFAULT CURRENT_DATE NOT NULL,
+    CEP                         VARCHAR2(10 CHAR),
+    CAPACIDADE_KG               NUMBER(10,2)      NOT NULL,
+    QUANTIDADE_ATUAL_KG         NUMBER(10,2)      DEFAULT 0 NOT NULL,
+    PERCENTUAL_OCUPACAO         NUMBER(6,2)       DEFAULT 0 NOT NULL,
+    LIMITE_ALERTA_PERCENTUAL    NUMBER(5,2)       DEFAULT 80 NOT NULL,
+    STATUS                      VARCHAR2(20 CHAR)       DEFAULT 'DISPONIVEL' NOT NULL,
+    DATA_INSTALACAO             DATE              DEFAULT TRUNC(SYSDATE) NOT NULL,
     DATA_ULTIMA_COLETA          DATE,
     ATIVO                       CHAR(1)           DEFAULT 'S' NOT NULL,
 
@@ -123,14 +123,14 @@ CREATE TABLE PONTO_COLETA (
 -- ============================================================
 
 CREATE TABLE DESCARTE (
-    ID_DESCARTE            BIGINT       NOT NULL,
-    ID_PONTO_COLETA        BIGINT       NOT NULL,
-    ID_TIPO_RESIDUO        BIGINT       NOT NULL,
-    DATA_DESCARTE          DATE             DEFAULT CURRENT_DATE NOT NULL,
-    QUANTIDADE_KG          NUMERIC(10,2)     NOT NULL,
-    ORIGEM                 VARCHAR(100),
+    ID_DESCARTE            NUMBER(19)       NOT NULL,
+    ID_PONTO_COLETA        NUMBER(19)       NOT NULL,
+    ID_TIPO_RESIDUO        NUMBER(19)       NOT NULL,
+    DATA_DESCARTE          DATE             DEFAULT TRUNC(SYSDATE) NOT NULL,
+    QUANTIDADE_KG          NUMBER(10,2)     NOT NULL,
+    ORIGEM                 VARCHAR2(100 CHAR),
     DESCARTE_CORRETO       CHAR(1)          DEFAULT 'S' NOT NULL,
-    OBSERVACAO             VARCHAR(500),
+    OBSERVACAO             VARCHAR2(500 CHAR),
 
     CONSTRAINT PK_DESCARTE
         PRIMARY KEY (ID_DESCARTE),
@@ -156,15 +156,15 @@ CREATE TABLE DESCARTE (
 -- ============================================================
 
 CREATE TABLE COLETA (
-    ID_COLETA                  BIGINT       NOT NULL,
-    ID_PONTO_COLETA            BIGINT       NOT NULL,
-    DATA_SOLICITACAO           DATE             DEFAULT CURRENT_DATE NOT NULL,
+    ID_COLETA                  NUMBER(19)       NOT NULL,
+    ID_PONTO_COLETA            NUMBER(19)       NOT NULL,
+    DATA_SOLICITACAO           DATE             DEFAULT TRUNC(SYSDATE) NOT NULL,
     DATA_AGENDADA              DATE,
     DATA_COLETA                DATE,
-    QUANTIDADE_COLETADA_KG     NUMERIC(10,2),
-    STATUS                     VARCHAR(20)     DEFAULT 'SOLICITADA' NOT NULL,
-    DESTINO_FINAL              VARCHAR(300),
-    OBSERVACAO                 VARCHAR(500),
+    QUANTIDADE_COLETADA_KG     NUMBER(10,2),
+    STATUS                     VARCHAR2(20 CHAR)     DEFAULT 'SOLICITADA' NOT NULL,
+    DESTINO_FINAL              VARCHAR2(300 CHAR),
+    OBSERVACAO                 VARCHAR2(500 CHAR),
 
     CONSTRAINT PK_COLETA
         PRIMARY KEY (ID_COLETA),
@@ -197,15 +197,15 @@ CREATE TABLE COLETA (
 -- ============================================================
 
 CREATE TABLE NOTIFICACAO (
-    ID_NOTIFICACAO         BIGINT       NOT NULL,
-    ID_PONTO_COLETA        BIGINT       NOT NULL,
-    ID_COLETA              BIGINT,
-    TIPO                    VARCHAR(40)     NOT NULL,
-    TITULO                  VARCHAR(150)    NOT NULL,
-    MENSAGEM                VARCHAR(500)    NOT NULL,
+    ID_NOTIFICACAO         NUMBER(19)       NOT NULL,
+    ID_PONTO_COLETA        NUMBER(19)       NOT NULL,
+    ID_COLETA              NUMBER(19),
+    TIPO                    VARCHAR2(40 CHAR)     NOT NULL,
+    TITULO                  VARCHAR2(150 CHAR)    NOT NULL,
+    MENSAGEM                VARCHAR2(500 CHAR)    NOT NULL,
     DATA_NOTIFICACAO       TIMESTAMP             DEFAULT CURRENT_TIMESTAMP NOT NULL,
     LIDA                    CHAR(1)          DEFAULT 'N' NOT NULL,
-    PRIORIDADE              VARCHAR(10)     DEFAULT 'MEDIA' NOT NULL,
+    PRIORIDADE              VARCHAR2(10 CHAR)     DEFAULT 'MEDIA' NOT NULL,
 
     CONSTRAINT PK_NOTIFICACAO
         PRIMARY KEY (ID_NOTIFICACAO),

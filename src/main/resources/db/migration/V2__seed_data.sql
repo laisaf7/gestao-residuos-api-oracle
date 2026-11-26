@@ -23,7 +23,7 @@ INSERT INTO TIPO_RESIDUO (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_TIPO_RESIDUO'),
+    SEQ_TIPO_RESIDUO.NEXTVAL,
     'PAPEL',
     'RECICLAVEL',
     'AZUL',
@@ -43,7 +43,7 @@ INSERT INTO TIPO_RESIDUO (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_TIPO_RESIDUO'),
+    SEQ_TIPO_RESIDUO.NEXTVAL,
     'PLASTICO',
     'RECICLAVEL',
     'VERMELHO',
@@ -63,7 +63,7 @@ INSERT INTO TIPO_RESIDUO (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_TIPO_RESIDUO'),
+    SEQ_TIPO_RESIDUO.NEXTVAL,
     'VIDRO',
     'RECICLAVEL',
     'VERDE',
@@ -83,7 +83,7 @@ INSERT INTO TIPO_RESIDUO (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_TIPO_RESIDUO'),
+    SEQ_TIPO_RESIDUO.NEXTVAL,
     'METAL',
     'RECICLAVEL',
     'AMARELO',
@@ -103,7 +103,7 @@ INSERT INTO TIPO_RESIDUO (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_TIPO_RESIDUO'),
+    SEQ_TIPO_RESIDUO.NEXTVAL,
     'ELETRONICO',
     'ESPECIAL',
     'LARANJA',
@@ -137,7 +137,7 @@ INSERT INTO PONTO_COLETA (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_PONTO_COLETA'),
+    SEQ_PONTO_COLETA.NEXTVAL,
     1,
     'Ponto de Papel - Administrativo',
     'Ponto destinado ao descarte de papel do setor administrativo.',
@@ -177,7 +177,7 @@ INSERT INTO PONTO_COLETA (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_PONTO_COLETA'),
+    SEQ_PONTO_COLETA.NEXTVAL,
     2,
     'Ponto de Plastico - Refeitorio',
     'Ponto destinado ao descarte de materiais plasticos.',
@@ -217,7 +217,7 @@ INSERT INTO PONTO_COLETA (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_PONTO_COLETA'),
+    SEQ_PONTO_COLETA.NEXTVAL,
     3,
     'Ponto de Vidro - Copa',
     'Ponto destinado ao descarte de recipientes de vidro.',
@@ -257,7 +257,7 @@ INSERT INTO PONTO_COLETA (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_PONTO_COLETA'),
+    SEQ_PONTO_COLETA.NEXTVAL,
     4,
     'Ponto de Metal - Manutencao',
     'Ponto destinado ao descarte de materiais metalicos.',
@@ -297,7 +297,7 @@ INSERT INTO PONTO_COLETA (
     ATIVO
 )
 VALUES (
-    nextval('SEQ_PONTO_COLETA'),
+    SEQ_PONTO_COLETA.NEXTVAL,
     5,
     'Ponto de Eletronicos - Tecnologia',
     'Ponto destinado ao descarte de equipamentos e componentes eletronicos.',
@@ -332,7 +332,7 @@ INSERT INTO DESCARTE (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_DESCARTE'),
+    SEQ_DESCARTE.NEXTVAL,
     1,
     1,
     TO_DATE('25/09/2026 09:10', 'DD/MM/YYYY HH24:MI'),
@@ -354,7 +354,7 @@ INSERT INTO DESCARTE (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_DESCARTE'),
+    SEQ_DESCARTE.NEXTVAL,
     2,
     2,
     TO_DATE('25/09/2026 12:30', 'DD/MM/YYYY HH24:MI'),
@@ -376,7 +376,7 @@ INSERT INTO DESCARTE (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_DESCARTE'),
+    SEQ_DESCARTE.NEXTVAL,
     3,
     3,
     TO_DATE('26/09/2026 15:20', 'DD/MM/YYYY HH24:MI'),
@@ -398,7 +398,7 @@ INSERT INTO DESCARTE (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_DESCARTE'),
+    SEQ_DESCARTE.NEXTVAL,
     4,
     4,
     TO_DATE('27/09/2026 10:45', 'DD/MM/YYYY HH24:MI'),
@@ -420,7 +420,7 @@ INSERT INTO DESCARTE (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_DESCARTE'),
+    SEQ_DESCARTE.NEXTVAL,
     5,
     5,
     TO_DATE('28/09/2026 14:15', 'DD/MM/YYYY HH24:MI'),
@@ -447,7 +447,7 @@ INSERT INTO COLETA (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_COLETA'),
+    SEQ_COLETA.NEXTVAL,
     1,
     TO_DATE('19/09/2026', 'DD/MM/YYYY'),
     TO_DATE('20/09/2026', 'DD/MM/YYYY'),
@@ -471,7 +471,7 @@ INSERT INTO COLETA (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_COLETA'),
+    SEQ_COLETA.NEXTVAL,
     2,
     TO_DATE('17/09/2026', 'DD/MM/YYYY'),
     TO_DATE('18/09/2026', 'DD/MM/YYYY'),
@@ -495,7 +495,7 @@ INSERT INTO COLETA (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_COLETA'),
+    SEQ_COLETA.NEXTVAL,
     3,
     TO_DATE('14/09/2026', 'DD/MM/YYYY'),
     TO_DATE('15/09/2026', 'DD/MM/YYYY'),
@@ -519,7 +519,7 @@ INSERT INTO COLETA (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_COLETA'),
+    SEQ_COLETA.NEXTVAL,
     4,
     TO_DATE('11/09/2026', 'DD/MM/YYYY'),
     TO_DATE('12/09/2026', 'DD/MM/YYYY'),
@@ -543,7 +543,7 @@ INSERT INTO COLETA (
     OBSERVACAO
 )
 VALUES (
-    nextval('SEQ_COLETA'),
+    SEQ_COLETA.NEXTVAL,
     5,
     TO_DATE('09/09/2026', 'DD/MM/YYYY'),
     TO_DATE('10/09/2026', 'DD/MM/YYYY'),
@@ -571,7 +571,7 @@ INSERT INTO NOTIFICACAO (
     PRIORIDADE
 )
 VALUES (
-    nextval('SEQ_NOTIFICACAO'),
+    SEQ_NOTIFICACAO.NEXTVAL,
     1,
     1,
     'COLETA_CONCLUIDA',
@@ -595,7 +595,7 @@ INSERT INTO NOTIFICACAO (
     PRIORIDADE
 )
 VALUES (
-    nextval('SEQ_NOTIFICACAO'),
+    SEQ_NOTIFICACAO.NEXTVAL,
     2,
     2,
     'COLETA_CONCLUIDA',
@@ -619,7 +619,7 @@ INSERT INTO NOTIFICACAO (
     PRIORIDADE
 )
 VALUES (
-    nextval('SEQ_NOTIFICACAO'),
+    SEQ_NOTIFICACAO.NEXTVAL,
     5,
     5,
     'COLETA_CONCLUIDA',
@@ -643,7 +643,7 @@ INSERT INTO NOTIFICACAO (
     PRIORIDADE
 )
 VALUES (
-    nextval('SEQ_NOTIFICACAO'),
+    SEQ_NOTIFICACAO.NEXTVAL,
     3,
     3,
     'COLETA_CONCLUIDA',
@@ -667,7 +667,7 @@ INSERT INTO NOTIFICACAO (
     PRIORIDADE
 )
 VALUES (
-    nextval('SEQ_NOTIFICACAO'),
+    SEQ_NOTIFICACAO.NEXTVAL,
     4,
     4,
     'COLETA_CONCLUIDA',
