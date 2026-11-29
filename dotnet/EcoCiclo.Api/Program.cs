@@ -1,9 +1,16 @@
+using EcoCiclo.Api.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuracao: appsettings.json + appsettings.{Ambiente}.json + variaveis de ambiente
 // (ex.: ConnectionStrings__Oracle, Jwt__Secret). Senhas ficam so nas variaveis de ambiente.
+
+builder.Services.AddDbContext<AppDbContext>(o => o.UseOracle(
+    builder.Configuration.GetConnectionString("Oracle"),
+    // O Oracle da FIAP e 19c: o SQL gerado nao pode usar recursos de versoes mais novas
+    oracle => oracle.UseOracleSQLCompatibility(OracleSQLCompatibility.DatabaseVersion19)));
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
