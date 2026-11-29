@@ -1,5 +1,10 @@
+using System.Text.Json.Serialization;
 using EcoCiclo.Api.Data;
+using EcoCiclo.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +17,49 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseOracle(
     // O Oracle da FIAP e 19c: o SQL gerado nao pode usar recursos de versoes mais novas
     oracle => oracle.UseOracleSQLCompatibility(OracleSQLCompatibility.DatabaseVersion19)));
 
-builder.Services.AddControllers();
+// JWT: o Secret vem de variavel de ambiente (Jwt__Secret), com 32+ caracteres para HS256
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+// Em desenvolvimento (dotnet ef, testes), sem Secret usa um aleatorio: tokens valem so ate reiniciar
+if (string.IsNullOrWhiteSpace(jwt.Secret) && builder.Environment.IsDevelopment())
+    jwt.Secret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+if (string.IsNullOrWhiteSpace(jwt.Secret) || jwt.Secret.Length < 32)
+    throw new InvalidOperationException("Defina Jwt__Secret (variavel de ambiente) com pelo menos 32 caracteres.");
+builder.Services.AddSingleton(jwt);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+{
+    o.MapInboundClaims = false; // mantem "sub" e "role" como estao no token
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateIssuerSigningKey = true,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromMinutes(1),
+        ValidIssuer = jwt.Issuer,
+        ValidAudience = jwt.Audience,
+        IssuerSigningKey = jwt.Chave(),
+        NameClaimType = "sub",
+        RoleClaimType = "role",
+    };
+});
+// Tudo exige login, menos o que tiver [AllowAnonymous] (login e /health)
+builder.Services.AddAuthorization(o =>
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+builder.Services.AddScoped<TipoResiduoService>();
+builder.Services.AddScoped<PontoColetaService>();
+builder.Services.AddScoped<DescarteService>();
+builder.Services.AddScoped<ColetaService>();
+builder.Services.AddScoped<CarteiraService>();
+builder.Services.AddScoped<IndicadorService>();
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<TratadorDeExcecoes>();
+
+// Enums como texto no JSON ("ALERTA" em vez de 1)
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -41,14 +88,19 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+// 401/403/404 sem corpo (ex.: barrados pelo JWT) viram JSON ProblemDetails
+app.UseStatusCodePages();
+
 // Swagger ligado em todos os ambientes para facilitar a avaliacao (inclusive no Docker)
 app.UseSwagger();
 app.UseSwaggerUI();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 
