@@ -19,6 +19,11 @@ public class CarteiraController(CarteiraService service) : ControllerBase
     [HttpGet("carteira")]
     public Task<CarteiraViewModel> Consultar() => service.ConsultarAsync(Username);
 
+    /// <summary>Extrato completo de quem esta logado, da transacao mais recente para a mais antiga.</summary>
+    [HttpGet("carteira/transacoes")]
+    public Task<PaginaViewModel<TransacaoViewModel>> ListarTransacoes([FromQuery] PaginacaoQuery paginacao) =>
+        service.ListarTransacoesAsync(Username, paginacao);
+
     /// <summary>Le o QR Code da entrega e credita as EcoMoedas.</summary>
     [HttpPost("carteira/resgates")]
     [ProducesResponseType(StatusCodes.Status201Created)]

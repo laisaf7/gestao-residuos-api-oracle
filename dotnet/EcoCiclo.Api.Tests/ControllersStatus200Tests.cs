@@ -52,6 +52,7 @@ public class ControllersStatus200Tests(EcoCicloFactory factory) : IClassFixture<
     [Theory]
     [InlineData("/api/carteira")]   // CarteiraController
     [InlineData("/api/comercios")]  // CarteiraController
+    [InlineData("/api/carteira/transacoes?pagina=1&tamanho=50")]  // CarteiraController
     public async Task CarteiraController_Get_ReturnsHttpStatusCode200(string request)
     {
         // Arrange

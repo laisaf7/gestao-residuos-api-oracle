@@ -30,6 +30,19 @@ public class CarteiraService(AppDbContext db, DescarteService descartes)
         return new CarteiraViewModel(usuario.SaldoEcoMoedas, kg, transacoes, atelies);
     }
 
+    /// <summary>Extrato completo, paginado. Usa o indice IDX_TRANSACAO_USUARIO_DATA.</summary>
+    public async Task<PaginaViewModel<TransacaoViewModel>> ListarTransacoesAsync(string username, PaginacaoQuery p)
+    {
+        var idUsuario = await db.Usuarios.Where(u => u.Username.ToUpper() == username.ToUpper()).Select(u => (long?)u.Id).FirstOrDefaultAsync()
+            ?? throw new NaoEncontradoException("Usuario nao encontrado");
+
+        return await db.TransacoesMoeda.AsNoTracking()
+            .Where(t => t.UsuarioId == idUsuario)
+            .OrderByDescending(t => t.DataTransacao).ThenByDescending(t => t.Id)
+            .Select(TransacaoViewModel.Projecao)
+            .PaginarAsync(p);
+    }
+
     /// <param name="artesao">Username quando quem gera e artesao (so no proprio atelie); nulo para o admin.</param>
     public async Task<EntregaQrViewModel> GerarQrAsync(EntregaQrRequest r, string? artesao)
     {

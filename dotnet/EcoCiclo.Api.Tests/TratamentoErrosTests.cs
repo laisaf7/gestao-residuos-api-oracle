@@ -53,10 +53,32 @@ public class TratamentoErrosTests(EcoCicloFactory factory) : IClassFixture<EcoCi
     {
         var client = await factory.ClienteLogadoAsync();
 
-        var response = await client.GetAsync("/api/pontos-coleta?pagina=1&tamanho=500");
+        var response = await client.GetAsync("/api/pontos-coleta?pagina=1&tamanho=51");
 
         var erros = (await LerProblema(response, HttpStatusCode.BadRequest)).GetProperty("errors");
         Assert.True(erros.TryGetProperty("tamanho", out _), erros.ToString());
+    }
+
+    [Fact]
+    public async Task Pagina_traz_itens_e_totais()
+    {
+        var client = await factory.ClienteLogadoAsync();
+        foreach (var nome in new[] { "VIDRO", "METAL" })
+            (await client.PostAsJsonAsync("/api/tipos-residuo",
+                new { nome = $"{nome}-{Guid.NewGuid():N}", categoria = "RECICLAVEL", destinacaoCorreta = "Coleta seletiva" }))
+                .EnsureSuccessStatusCode();
+
+        var tudo = await client.GetFromJsonAsync<JsonElement>("/api/tipos-residuo?pagina=1&tamanho=50");
+        var total = tudo.GetProperty("totalItens").GetInt32();
+        var pagina = await client.GetFromJsonAsync<JsonElement>("/api/tipos-residuo?pagina=2&tamanho=1");
+
+        Assert.Equal(2, pagina.GetProperty("pagina").GetInt32());
+        Assert.Equal(1, pagina.GetProperty("tamanho").GetInt32());
+        Assert.Equal(total, pagina.GetProperty("totalItens").GetInt32());
+        Assert.Equal(total, pagina.GetProperty("totalPaginas").GetInt32());
+        // Ordenacao estavel por id: a pagina 2 de tamanho 1 e o segundo item da lista completa
+        Assert.Equal(tudo.GetProperty("itens")[1].GetProperty("id").GetInt64(),
+            pagina.GetProperty("itens")[0].GetProperty("id").GetInt64());
     }
 
     [Fact]

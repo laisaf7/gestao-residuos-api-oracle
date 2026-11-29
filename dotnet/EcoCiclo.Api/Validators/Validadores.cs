@@ -134,6 +134,7 @@ public class PaginacaoQueryValidator : AbstractValidator<PaginacaoQuery>
     public PaginacaoQueryValidator()
     {
         RuleFor(x => x.Pagina).GreaterThanOrEqualTo(1).WithMessage("A pagina comeca em 1");
-        RuleFor(x => x.Tamanho).InclusiveBetween(1, 100).WithMessage("O tamanho da pagina deve ficar entre 1 e 100");
+        RuleFor(x => x.Tamanho).InclusiveBetween(1, PaginacaoQuery.TamanhoMaximo)
+            .WithMessage($"O tamanho da pagina deve ficar entre 1 e {PaginacaoQuery.TamanhoMaximo}");
     }
 }
