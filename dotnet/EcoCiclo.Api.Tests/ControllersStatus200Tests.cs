@@ -22,6 +22,7 @@ public class ControllersStatus200Tests(EcoCicloFactory factory) : IClassFixture<
     [Theory]
     [InlineData("/api/tipos-residuo")]                     // TiposResiduoController
     [InlineData("/api/pontos-coleta?pagina=1&tamanho=5")]  // PontosColetaController
+    [InlineData("/api/pontos-coleta/1")]                   // PontosColetaController
     [InlineData("/api/descartes")]                         // DescartesController
     [InlineData("/api/coletas")]                           // ColetasController
     [InlineData("/api/indicadores-sustentabilidade")]      // IndicadoresController
@@ -47,6 +48,30 @@ public class ControllersStatus200Tests(EcoCicloFactory factory) : IClassFixture<
 
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("status=DISPONIVEL", 1)]
+    [InlineData("status=CHEIO", 0)]
+    [InlineData("idTipoResiduo=1", 1)]
+    [InlineData("idTipoResiduo=999", 0)]
+    public async Task PontosColeta_filtra_por_status_e_tipo(string filtro, int esperado)
+    {
+        var client = await factory.ClienteLogadoAsync();
+
+        var pagina = await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/pontos-coleta?{filtro}");
+
+        Assert.Equal(esperado, pagina.GetProperty("totalItens").GetInt32());
+    }
+
+    [Fact]
+    public async Task PontosColeta_escrita_com_perfil_USER_retorna_403()
+    {
+        var client = await factory.ClienteLogadoAsync("usuario");
+
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/pontos-coleta", new { })).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/pontos-coleta/1", new { })).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await client.DeleteAsync("/api/pontos-coleta/1")).StatusCode);
     }
 
     [Theory]

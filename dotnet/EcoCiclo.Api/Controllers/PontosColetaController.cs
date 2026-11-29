@@ -13,9 +13,11 @@ namespace EcoCiclo.Api.Controllers;
 public class PontosColetaController(PontoColetaService service, DescarteService descartes) : ControllerBase
 {
     /// <param name="status">Filtra pelo status (ex.: ALERTA para ver os pontos quase cheios).</param>
+    /// <param name="idTipoResiduo">Filtra pelo tipo de residuo que o ponto recebe.</param>
     [HttpGet]
-    public Task<PaginaViewModel<PontoColetaViewModel>> Listar([FromQuery] StatusPonto? status, [FromQuery] PaginacaoQuery paginacao) =>
-        service.ListarAsync(status, paginacao);
+    public Task<PaginaViewModel<PontoColetaViewModel>> Listar([FromQuery] StatusPonto? status, [FromQuery] long? idTipoResiduo,
+        [FromQuery] PaginacaoQuery paginacao) =>
+        service.ListarAsync(status, idTipoResiduo, paginacao);
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

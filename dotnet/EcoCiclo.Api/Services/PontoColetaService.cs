@@ -7,10 +7,11 @@ namespace EcoCiclo.Api.Services;
 
 public class PontoColetaService(AppDbContext db)
 {
-    public Task<PaginaViewModel<PontoColetaViewModel>> ListarAsync(StatusPonto? status, PaginacaoQuery p)
+    public Task<PaginaViewModel<PontoColetaViewModel>> ListarAsync(StatusPonto? status, long? idTipoResiduo, PaginacaoQuery p)
     {
         var consulta = db.PontosColeta.AsNoTracking();
         if (status.HasValue) consulta = consulta.Where(x => x.Status == status.Value);
+        if (idTipoResiduo.HasValue) consulta = consulta.Where(x => x.TipoResiduoId == idTipoResiduo.Value);
         return consulta.OrderBy(x => x.Id).Select(PontoColetaViewModel.Projecao).PaginarAsync(p);
     }
 
