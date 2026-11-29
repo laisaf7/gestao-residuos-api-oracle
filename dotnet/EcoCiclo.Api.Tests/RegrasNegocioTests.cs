@@ -1,0 +1,88 @@
+using EcoCiclo.Api.Data;
+using EcoCiclo.Api.Models;
+using EcoCiclo.Api.Services;
+using EcoCiclo.Api.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace EcoCiclo.Api.Tests;
+
+public class RegrasNegocioTests
+{
+    [Theory]
+    [InlineData(0, 5, 50, StatusPonto.DISPONIVEL, false)]
+    [InlineData(70, 1, 80, StatusPonto.ALERTA, true)]   // cruzou 80% agora
+    [InlineData(85, 1, 95, StatusPonto.ALERTA, false)]  // ja estava acima do limite
+    [InlineData(90, 2, 110, StatusPonto.CHEIO, false)]
+    public void AtualizarOcupacao_calcula_percentual_status_e_limite(
+        decimal percentualAntes, decimal kg, decimal percentualEsperado, StatusPonto statusEsperado, bool cruzaLimite)
+    {
+        var ponto = new PontoColeta { CapacidadeKg = 10, QuantidadeAtualKg = percentualAntes / 10, PercentualOcupacao = percentualAntes };
+
+        DescarteService.AtualizarOcupacao(ponto, kg, out var cruzou);
+
+        Assert.Equal(percentualEsperado, ponto.PercentualOcupacao);
+        Assert.Equal(statusEsperado, ponto.Status);
+        Assert.Equal(cruzaLimite, cruzou);
+    }
+
+    [Theory]
+    [InlineData(3, 2, false, 6)]
+    [InlineData(3, 2, true, 9)]          // atelie: +50%
+    [InlineData(0.333, 1, false, 0.33)]  // arredonda em 2 casas
+    public void Moedas_aplica_bonus_do_atelie(decimal kg, decimal moedasPorKg, bool atelie, decimal esperado) =>
+        Assert.Equal(esperado, CarteiraService.Moedas(kg, moedasPorKg, atelie));
+
+    [Fact]
+    public async Task Registrar_descarte_que_passa_do_limite_abre_coleta_e_notifica()
+    {
+        await using var db = NovoBanco();
+        var tipo = new TipoResiduo { Nome = "VIDRO", Categoria = "RECICLAVEL", DestinacaoCorreta = "Coleta de vidro" };
+        var ponto = new PontoColeta { Nome = "Ponto", TipoResiduo = tipo, CapacidadeKg = 10 };
+        db.AddRange(tipo, ponto);
+        await db.SaveChangesAsync();
+
+        var r = await new DescarteService(db).RegistrarAsync(
+            new DescarteRequest { IdPontoColeta = ponto.Id, IdTipoResiduo = tipo.Id, QuantidadeKg = 9 });
+
+        Assert.True(r.DescarteCorreto);
+        Assert.Equal(StatusPonto.ALERTA, ponto.Status);
+        var coleta = Assert.Single(db.Coletas);
+        Assert.Equal(StatusColeta.SOLICITADA, coleta.Status);
+        Assert.Contains(db.Notificacoes, n => n.Tipo == "LIMITE_COLETA");
+    }
+
+    [Fact]
+    public async Task Registrar_descarte_do_residuo_errado_nao_ocupa_o_ponto()
+    {
+        await using var db = NovoBanco();
+        var vidro = new TipoResiduo { Nome = "VIDRO", Categoria = "R", DestinacaoCorreta = "Coleta de vidro" };
+        var papel = new TipoResiduo { Nome = "PAPEL", Categoria = "R", DestinacaoCorreta = "Coleta de papel" };
+        var ponto = new PontoColeta { Nome = "Ponto", TipoResiduo = vidro, CapacidadeKg = 10 };
+        db.AddRange(vidro, papel, ponto);
+        await db.SaveChangesAsync();
+
+        var r = await new DescarteService(db).RegistrarAsync(
+            new DescarteRequest { IdPontoColeta = ponto.Id, IdTipoResiduo = papel.Id, QuantidadeKg = 9 });
+
+        Assert.False(r.DescarteCorreto);
+        Assert.Equal(0, ponto.QuantidadeAtualKg);
+        Assert.Contains(db.Notificacoes, n => n.Tipo == "DESTINACAO_INCORRETA");
+    }
+
+    [Fact]
+    public async Task Registrar_descarte_em_ponto_inativo_e_bloqueado()
+    {
+        await using var db = NovoBanco();
+        var tipo = new TipoResiduo { Nome = "VIDRO", Categoria = "R", DestinacaoCorreta = "x" };
+        var ponto = new PontoColeta { Nome = "Ponto", TipoResiduo = tipo, CapacidadeKg = 10, Ativo = false };
+        db.AddRange(tipo, ponto);
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<RegraNegocioException>(() => new DescarteService(db).RegistrarAsync(
+            new DescarteRequest { IdPontoColeta = ponto.Id, IdTipoResiduo = tipo.Id, QuantidadeKg = 1 }));
+    }
+
+    // Banco em memoria: testa as regras sem depender do Oracle
+    private static AppDbContext NovoBanco() =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+}
