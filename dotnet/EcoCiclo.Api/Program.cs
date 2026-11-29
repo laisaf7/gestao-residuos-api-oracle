@@ -1,6 +1,10 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using EcoCiclo.Api.Data;
 using EcoCiclo.Api.Services;
+using EcoCiclo.Api.Validators;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -59,7 +63,15 @@ builder.Services.AddExceptionHandler<TratadorDeExcecoes>();
 
 // Enums como texto no JSON ("ALERTA" em vez de 1)
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    // Entrada invalida: 400 ProblemDetails com a lista de campos (ver RespostaValidacao)
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = RespostaValidacao.Criar);
+
+// FluentValidation: validadores em Validators/, rodam antes de cada action.
+// DataAnnotations desligado para as regras ficarem num lugar so.
+builder.Services.AddFluentValidationAutoValidation(o => o.DisableDataAnnotationsValidation = true);
+builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
+ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("pt-BR");
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {

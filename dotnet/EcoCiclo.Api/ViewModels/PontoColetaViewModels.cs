@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using EcoCiclo.Api.Models;
 
@@ -6,27 +5,22 @@ namespace EcoCiclo.Api.ViewModels;
 
 public class PontoColetaRequest
 {
-    [Required(ErrorMessage = "O id do tipo de residuo e obrigatorio")]
     public long? IdTipoResiduo { get; set; }
 
-    [Required(ErrorMessage = "O nome e obrigatorio"), StringLength(120)]
     public string Nome { get; set; } = null!;
 
-    [StringLength(300)] public string? Descricao { get; set; }
-    [StringLength(200)] public string? Endereco { get; set; }
-    [StringLength(100)] public string? Bairro { get; set; }
-    [StringLength(100)] public string? Cidade { get; set; }
-    [StringLength(2)] public string? Estado { get; set; }
-    [StringLength(10)] public string? Cep { get; set; }
+    public string? Descricao { get; set; }
+    public string? Endereco { get; set; }
+    public string? Bairro { get; set; }
+    public string? Cidade { get; set; }
+    public string? Estado { get; set; }
+    public string? Cep { get; set; }
 
-    [Range(-90.0, 90.0)] public decimal? Latitude { get; set; }
-    [Range(-180.0, 180.0)] public decimal? Longitude { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
 
-    [Required(ErrorMessage = "A capacidade em Kg e obrigatoria")]
-    [Range(0.01, 99999999.99, ErrorMessage = "A capacidade deve ser maior que zero")]
     public decimal? CapacidadeKg { get; set; }
 
-    [Range(0.01, 100.0, ErrorMessage = "O limite de alerta deve ficar entre 0,01 e 100")]
     public decimal? LimiteAlertaPercentual { get; set; }
 }
 

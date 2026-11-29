@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using EcoCiclo.Api.Models;
 
@@ -6,12 +5,11 @@ namespace EcoCiclo.Api.ViewModels;
 
 public class ColetaRequest
 {
-    [Required(ErrorMessage = "O id do ponto de coleta e obrigatorio")]
     public long? IdPontoColeta { get; set; }
 
     public DateTime? DataAgendada { get; set; }
-    [StringLength(300)] public string? DestinoFinal { get; set; }
-    [StringLength(500)] public string? Observacao { get; set; }
+    public string? DestinoFinal { get; set; }
+    public string? Observacao { get; set; }
 }
 
 /// <summary>Campos nulos ficam como estao. Status CONCLUIDA esvazia o ponto.</summary>
@@ -19,8 +17,8 @@ public class ColetaUpdateRequest
 {
     public DateTime? DataAgendada { get; set; }
     public StatusColeta? Status { get; set; }
-    [StringLength(300)] public string? DestinoFinal { get; set; }
-    [StringLength(500)] public string? Observacao { get; set; }
+    public string? DestinoFinal { get; set; }
+    public string? Observacao { get; set; }
 }
 
 public record ColetaViewModel(
