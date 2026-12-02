@@ -1,14 +1,17 @@
+# API .NET + Oracle XE. Na raiz: copie .env.example para .env e rode  docker compose up --build
+# Nome fixo do projeto: o volume do Oracle nao depende do nome da pasta
+name: ecociclo-net
 services:
   db:
     image: gvenzl/oracle-xe:21-slim-faststart
-    container_name: residuos-oracle
+    container_name: ecociclo-net-oracle
     environment:
-      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:-oracle_sys_pass}
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:?defina ORACLE_SYS_PASSWORD no arquivo .env}
       # Cria o usuario/schema da aplicacao no PDB XEPDB1
-      APP_USER: ${DB_USERNAME:-residuos}
-      APP_USER_PASSWORD: ${DB_PASSWORD:-residuos_pass}
+      APP_USER: ${DB_USERNAME:-ecociclo}
+      APP_USER_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
     ports:
-      - "127.0.0.1:1521:1521"
+      - "127.0.0.1:1522:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
     healthcheck:
@@ -17,29 +20,20 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-    networks:
-      - residuos-network
+
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: residuos-api
+    build: .
+    container_name: ecociclo-net-api
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:oracle:thin:@db:1521/XEPDB1
-      DB_USERNAME: ${DB_USERNAME:-residuos}
-      DB_PASSWORD: ${DB_PASSWORD:-residuos_pass}
-      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
-      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      ConnectionStrings__Oracle: "Data Source=db:1521/XEPDB1;User Id=${DB_USERNAME:-ecociclo};Password=${DB_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
+      Database__MigrarNaSubida: "true"
       TZ: America/Sao_Paulo
     ports:
-      - "127.0.0.1:8080:8080"
-    networks:
-      - residuos-network
-networks:
-  residuos-network:
-    driver: bridge
+      - "127.0.0.1:8081:8080"
+
 volumes:
   oracle-data:

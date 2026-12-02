@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "EcoCiclo API .NET 8 - Gestao de Residuos",
-    "description": "API ASP.NET Core 8 + Oracle (pasta dotnet/). Rode as pastas na ordem: a pasta 1 salva os tokens e as seguintes reaproveitam os ids criados. Pode rodar quantas vezes quiser no mesmo banco.",
+    "description": "API ASP.NET Core 8 + Oracle (raiz do repositorio). Rode as pastas na ordem: a pasta 1 salva os tokens e as seguintes reaproveitam os ids criados. Pode rodar quantas vezes quiser no mesmo banco.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

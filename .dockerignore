@@ -1,6 +1,7 @@
-target/
-.git/
-.idea/
-*.iml
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
 .env
-docs/
+**/appsettings.Development.json
+EcoCiclo.Api.Tests/

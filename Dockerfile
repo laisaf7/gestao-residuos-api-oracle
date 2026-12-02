@@ -1,25 +1,20 @@
-# ============================================================
-# Dockerfile multi-stage - API de Gestao de Residuos e Reciclagem
-# ============================================================
+# API EcoCiclo em .NET 8. Build na raiz do repositorio:  docker build -t ecociclo-api .
 
-# ---------- Etapa 1: build da aplicacao com Maven ----------
-FROM maven:3.9-eclipse-temurin-17 AS build
+# ---------- Etapa 1: build com o SDK ----------
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+# Restaura antes de copiar o codigo: a camada de pacotes fica em cache
+COPY EcoCiclo.Api/EcoCiclo.Api.csproj EcoCiclo.Api/
+RUN dotnet restore EcoCiclo.Api/EcoCiclo.Api.csproj
+COPY EcoCiclo.Api/ EcoCiclo.Api/
+RUN dotnet publish EcoCiclo.Api/EcoCiclo.Api.csproj -c Release -o /app --no-restore
+
+# ---------- Etapa 2: so o runtime ----------
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
-COPY pom.xml .
-# Baixa as dependencias antes de copiar o codigo-fonte (melhor uso de cache de camadas)
-RUN mvn -q dependency:go-offline
-COPY src ./src
-RUN mvn -q clean package -DskipTests
-
-# ---------- Etapa 2: imagem final somente com o runtime ----------
-FROM eclipse-temurin:17-jre-jammy
-WORKDIR /app
-
-RUN addgroup --system spring && adduser --system --ingroup spring spring
-USER spring:spring
-
-COPY --from=build /app/target/gestao-residuos-api.jar app.jar
-
+COPY --from=build /app .
+# Usuario sem privilegios que ja vem na imagem oficial
+USER $APP_UID
+ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
-
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["dotnet", "EcoCiclo.Api.dll"]
