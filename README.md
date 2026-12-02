@@ -227,6 +227,22 @@ retorna um token JWT que deve ser enviado no cabeçalho
 3. A API ficará disponível em `http://localhost:8080` e o Oracle XE em `localhost:1521/XEPDB1`. As duas portas só aceitam conexões da própria máquina.
    O Oracle leva cerca de 1 minuto para ficar pronto na primeira subida; o Flyway aplica as migrações automaticamente na subida da aplicação.
 
+### API .NET 8 com Docker
+
+A versão .NET (pasta `dotnet/`) tem `Dockerfile` e `docker-compose.yml` próprios.
+Os nomes e as portas são diferentes dos da API Java, então as duas podem rodar juntas.
+
+1. Na pasta `dotnet/`, copie `.env.example` para `.env` e preencha as senhas e o `JWT_SECRET` (32+ caracteres).
+2. Suba os containers:
+   ```
+   cd dotnet
+   docker compose up --build
+   ```
+3. A API fica em `http://localhost:8081` (Swagger em `/swagger`) e o Oracle XE em `localhost:1522/XEPDB1`. As duas portas só aceitam conexões da própria máquina.
+   Na subida, a API aplica as migrações do EF Core, incluindo os dados de exemplo (`Database__MigrarNaSubida=true`). Nas subidas seguintes, nenhuma migração é reaplicada.
+
+A imagem é multi-stage (`sdk:8.0` para o build, `aspnet:8.0` para rodar) e roda com o usuário sem privilégios `app`.
+
 ## Como executar localmente (sem Docker)
 
 Pré-requisitos: Java 17, Maven 3.9+, um schema Oracle acessível (ex.: o Oracle da FIAP).

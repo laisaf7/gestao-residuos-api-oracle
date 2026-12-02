@@ -1,0 +1,38 @@
+# API .NET + Oracle XE. Na pasta dotnet/: copie .env.example para .env e rode  docker compose up --build
+# Nomes e portas diferentes do docker-compose.yml da raiz (API Java), para os dois poderem coexistir.
+services:
+  db:
+    image: gvenzl/oracle-xe:21-slim-faststart
+    container_name: ecociclo-net-oracle
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:?defina ORACLE_SYS_PASSWORD no arquivo .env}
+      # Cria o usuario/schema da aplicacao no PDB XEPDB1
+      APP_USER: ${DB_USERNAME:-ecociclo}
+      APP_USER_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
+    ports:
+      - "127.0.0.1:1522:1521"
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  api:
+    build: .
+    container_name: ecociclo-net-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Oracle: "Data Source=db:1521/XEPDB1;User Id=${DB_USERNAME:-ecociclo};Password=${DB_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
+      Database__MigrarNaSubida: "true"
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  oracle-data:

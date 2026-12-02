@@ -101,6 +101,13 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+// No Docker (Database__MigrarNaSubida=true) aplica as migracoes, inclusive os dados de exemplo, antes de atender
+if (app.Configuration.GetValue<bool>("Database:MigrarNaSubida"))
+{
+    using var escopo = app.Services.CreateScope();
+    escopo.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 app.UseExceptionHandler();
 // 401/403/404 sem corpo (ex.: barrados pelo JWT) viram JSON ProblemDetails
 app.UseStatusCodePages();
