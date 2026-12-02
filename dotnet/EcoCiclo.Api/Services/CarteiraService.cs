@@ -140,8 +140,7 @@ public class CarteiraService(AppDbContext db, DescarteService descartes)
             .FirstOrDefault(c => c.Ativo) ?? throw new NaoEncontradoException("Comercio nao encontrado");
 
         var valor = r.Valor!.Value;
-        if (usuario.SaldoEcoMoedas < valor) throw new RegraNegocioException("Saldo insuficiente");
-        usuario.SaldoEcoMoedas -= valor;
+        Debitar(usuario, valor);
 
         var tipo = Enum.Parse<TipoTransacao>(r.Tipo);
         var voucher = tipo == TipoTransacao.VOUCHER;
@@ -169,6 +168,13 @@ public class CarteiraService(AppDbContext db, DescarteService descartes)
         var consulta = db.Comercios.AsNoTracking().Where(c => c.Ativo);
         if (!string.IsNullOrWhiteSpace(categoria)) consulta = consulta.Where(c => c.Categoria.ToUpper() == categoria.ToUpper());
         return consulta.OrderBy(c => c.Nome).ThenBy(c => c.Id).Select(ComercioViewModel.Projecao).PaginarAsync(p);
+    }
+
+    /// <summary>Tira o valor do saldo; o saldo nunca fica negativo.</summary>
+    internal static void Debitar(Usuario usuario, decimal valor)
+    {
+        if (usuario.SaldoEcoMoedas < valor) throw new RegraNegocioException("Saldo insuficiente");
+        usuario.SaldoEcoMoedas -= valor;
     }
 
     internal static decimal Moedas(decimal kg, decimal moedasPorKg, bool atelie)

@@ -32,6 +32,29 @@ public class RegrasNegocioTests
     public void Moedas_aplica_bonus_do_atelie(decimal kg, decimal moedasPorKg, bool atelie, decimal esperado) =>
         Assert.Equal(esperado, CarteiraService.Moedas(kg, moedasPorKg, atelie));
 
+    [Theory]
+    [InlineData(10, 10, 0)]   // gasta o saldo todo
+    [InlineData(10, 4, 6)]
+    public void Debitar_desconta_do_saldo(decimal saldo, decimal valor, decimal esperado)
+    {
+        var usuario = new Usuario { SaldoEcoMoedas = saldo };
+
+        CarteiraService.Debitar(usuario, valor);
+
+        Assert.Equal(esperado, usuario.SaldoEcoMoedas);
+    }
+
+    [Fact]
+    public void Debitar_com_saldo_insuficiente_e_bloqueado_e_nao_altera_o_saldo()
+    {
+        var usuario = new Usuario { SaldoEcoMoedas = 10 };
+
+        var erro = Assert.Throws<RegraNegocioException>(() => CarteiraService.Debitar(usuario, 10.01m));
+
+        Assert.Equal("Saldo insuficiente", erro.Message);
+        Assert.Equal(10, usuario.SaldoEcoMoedas);
+    }
+
     [Fact]
     public async Task Registrar_descarte_que_passa_do_limite_abre_coleta_e_notifica()
     {
