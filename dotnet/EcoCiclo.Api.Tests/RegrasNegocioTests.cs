@@ -126,6 +126,30 @@ public class RegrasNegocioTests
         Assert.Contains(db.Notificacoes, n => n.Tipo == "COLETA_CONCLUIDA");
     }
 
+    [Fact]
+    public async Task Indicadores_filtram_descartes_e_coletas_pelo_periodo()
+    {
+        await using var db = NovoBanco();
+        var tipo = new TipoResiduo { Nome = "VIDRO", Categoria = "R", DestinacaoCorreta = "x" };
+        var ponto = new PontoColeta { Nome = "Ponto", TipoResiduo = tipo, CapacidadeKg = 10, Status = StatusPonto.ALERTA };
+        db.AddRange(tipo, ponto,
+            new Descarte { PontoColeta = ponto, TipoResiduo = tipo, DataDescarte = new(2026, 1, 10), QuantidadeKg = 4, DescarteCorreto = true },
+            new Descarte { PontoColeta = ponto, TipoResiduo = tipo, DataDescarte = new(2026, 1, 31), QuantidadeKg = 1, DescarteCorreto = false },
+            new Descarte { PontoColeta = ponto, TipoResiduo = tipo, DataDescarte = new(2026, 2, 1), QuantidadeKg = 7, DescarteCorreto = true },
+            new Coleta { PontoColeta = ponto, DataSolicitacao = new(2026, 1, 15), Status = StatusColeta.AGENDADA },
+            new Coleta { PontoColeta = ponto, DataSolicitacao = new(2026, 3, 1), Status = StatusColeta.SOLICITADA });
+        await db.SaveChangesAsync();
+
+        var r = await new IndicadorService(db).GerarAsync(new(2026, 1, 1), new(2026, 1, 31));
+
+        Assert.Equal(2, r.TotalDescartes);            // 31/01 entra, 01/02 nao
+        Assert.Equal(4, r.TotalRecicladoKgAcumulado);
+        Assert.Equal(50, r.TaxaDescarteCorretoPercentual);
+        Assert.Equal(1, r.ColetasAbertas);
+        Assert.Equal(1, r.PontosEmAlerta);             // estado atual, sem filtro
+        await Assert.ThrowsAsync<RegraNegocioException>(() => new IndicadorService(db).GerarAsync(new(2026, 2, 1), new(2026, 1, 1)));
+    }
+
     // Banco em memoria: testa as regras sem depender do Oracle
     private static AppDbContext NovoBanco() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
