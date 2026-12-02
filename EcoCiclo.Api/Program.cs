@@ -52,6 +52,12 @@ builder.Services.AddAuthorization(o =>
 
 builder.Services.AddScoped<TipoResiduoService>();
 builder.Services.AddScoped<PontoColetaService>();
+// Integracao externa: timeout curto para um ViaCEP lento nao travar o cadastro do ponto
+builder.Services.AddHttpClient<ViaCepService>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["ViaCep:Url"] ?? "https://viacep.com.br/ws/");
+    c.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<DescarteService>();
 builder.Services.AddScoped<ColetaService>();
 builder.Services.AddScoped<NotificacaoService>();

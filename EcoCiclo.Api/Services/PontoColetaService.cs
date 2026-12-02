@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EcoCiclo.Api.Services;
 
-public class PontoColetaService(AppDbContext db)
+public class PontoColetaService(AppDbContext db, ViaCepService viaCep)
 {
     public Task<PaginaViewModel<PontoColetaViewModel>> ListarAsync(StatusPonto? status, long? idTipoResiduo, PaginacaoQuery p)
     {
@@ -70,6 +70,16 @@ public class PontoColetaService(AppDbContext db)
         p.Latitude = r.Latitude;
         p.Longitude = r.Longitude;
         p.CapacidadeKg = r.CapacidadeKg!.Value;
+
+        // So o CEP informado: completa pelo ViaCEP o que faltar, sem sobrescrever o que veio na requisicao
+        if (r.Cep != null && (p.Endereco == null || p.Bairro == null || p.Cidade == null || p.Estado == null)
+            && await viaCep.BuscarAsync(r.Cep) is { } e)
+        {
+            p.Endereco ??= e.Logradouro;
+            p.Bairro ??= e.Bairro;
+            p.Cidade ??= e.Cidade;
+            p.Estado ??= e.Uf;
+        }
     }
 
     internal static NaoEncontradoException NaoEncontrado(long id) => new($"Ponto de coleta nao encontrado com id {id}");

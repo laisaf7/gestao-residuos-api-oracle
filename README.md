@@ -18,6 +18,9 @@ Protótipo navegável da jornada (sem instalar nada): https://eco-ciclo-web.verc
   O mesmo QR não é resgatado duas vezes e o saldo nunca fica negativo (`SELECT ... FOR UPDATE`).
 - **Indicadores de sustentabilidade:** kg reciclado, taxa de descarte correto, pontos em alerta e
   coletas abertas, calculados no banco (`GROUP BY`/`COUNT`/`SUM`), com filtro por período.
+- **Integração com o ViaCEP:** ao cadastrar ou atualizar um ponto informando só o CEP, a API consulta
+  o [ViaCEP](https://viacep.com.br) e preenche o endereço, o bairro, a cidade e a UF que faltarem, sem sobrescrever o que veio
+  na requisição. CEP inexistente dá 422. Se o ViaCEP estiver fora do ar (timeout de 5 s), o ponto é salvo sem o endereço.
 
 ## Tecnologias
 
@@ -28,6 +31,7 @@ Protótipo navegável da jornada (sem instalar nada): https://eco-ciclo-web.verc
 | JWT Bearer + BCrypt | Autenticação e autorização por perfil |
 | FluentValidation | Validação das requisições |
 | Swashbuckle | Swagger em `/swagger` |
+| `HttpClient` tipado (`IHttpClientFactory`) | Integração com a API pública do ViaCEP (`ViaCepService`) |
 | xUnit + `WebApplicationFactory` + EF InMemory | Testes sem precisar do Oracle |
 | Docker | Imagem multi-stage + `docker-compose` com Oracle XE |
 
@@ -39,7 +43,7 @@ EcoCiclo.Api/
 ├── ViewModels/    ViewModel: o que entra (…Request) e o que sai (…ViewModel) de cada endpoint,
 │                  com a projeção Model → ViewModel feita no próprio SQL
 ├── Controllers/   View: expõem os ViewModels em JSON; não têm regra de negócio
-├── Services/      Regras de negócio (descarte, coleta, carteira, indicadores) e paginação
+├── Services/      Regras de negócio (descarte, coleta, carteira, indicadores), paginação e o cliente do ViaCEP
 ├── Validators/    FluentValidation dos …Request + resposta 400 em ProblemDetails
 ├── Data/          AppDbContext, migrações e dados de exemplo (Seed/DadosExemplo.sql)
 └── Program.cs     Configuração: EF/Oracle, JWT, validação, tratamento de erros, Swagger
@@ -122,7 +126,7 @@ Códigos de QR de demonstração (reutilizáveis): `ECO-4821`, `ECO-7310` e `ATL
 | GET | `/api/pontos-coleta?status=&idTipoResiduo=` | logado | Lista paginada com filtros |
 | GET | `/api/pontos-coleta/{id}` | logado | Busca por id |
 | GET | `/api/pontos-coleta/{id}/historico-descartes` | logado | Descartes do ponto, paginado |
-| POST/PUT/DELETE | `/api/pontos-coleta[/{id}]` | ADMIN | Cria, atualiza, exclui |
+| POST/PUT/DELETE | `/api/pontos-coleta[/{id}]` | ADMIN | Cria, atualiza, exclui (só com o CEP, o endereço vem do ViaCEP) |
 | GET | `/api/descartes` | logado | Lista paginada |
 | GET | `/api/descartes/{id}` | logado | Busca por id |
 | POST | `/api/descartes` | ADMIN | Registra o descarte (ocupação, alerta, coleta automática) |
@@ -148,16 +152,17 @@ Códigos de QR de demonstração (reutilizáveis): `ECO-4821`, `ECO-7310` e `ATL
 dotnet test
 ```
 
-São 48 testes xUnit, e nenhum precisa do Oracle: a `EcoCicloFactory` troca o Oracle por um banco em memória com dados de exemplo.
+São 53 testes xUnit, e nenhum precisa do Oracle: a `EcoCicloFactory` troca o Oracle por um banco em memória com dados de exemplo.
 
 - `ControllersStatus200Tests`: pelo menos um teste por controller com `response.EnsureSuccessStatusCode()`, no formato do enunciado.
 - `RegrasNegocioTests`: limite de ocupação, coleta automática, conclusão da coleta, bônus do ateliê, saldo insuficiente e filtro por período dos indicadores.
+- `ViaCepTests`: endereço preenchido pelo CEP, CEP inexistente, ViaCEP fora do ar (sem rede: o `HttpClient` usa um handler falso).
 - `TratamentoErrosTests` e `EndpointsTests`: validação, ProblemDetails e rotas protegidas.
 
 ## Coleção do Postman
 
-`postman/ecociclo-api-dotnet.postman_collection.json` (também em `.zip`): 67 requisições em 10 pastas,
-com 113 verificações automáticas. Cobre paginação, os erros 400/401/403/404/422, o fluxo
+`postman/ecociclo-api-dotnet.postman_collection.json` (também em `.zip`): 69 requisições em 10 pastas,
+com 117 verificações automáticas. Cobre paginação, a integração com o ViaCEP, os erros 400/401/403/404/422, o fluxo
 descarte → coleta automática → conclusão e o fluxo completo da carteira.
 
 1. Suba a API com Docker. A variável `baseUrl` já aponta para `http://localhost:8081`.
@@ -170,7 +175,7 @@ Pela linha de comando: `npx newman run postman/ecociclo-api-dotnet.postman_colle
 
 | Requisito | Onde |
 |---|---|
-| 4+ endpoints RESTful com funcionalidade avançada | Descarte/coleta automática, carteira com QR e vouchers, indicadores |
+| 4+ endpoints RESTful com funcionalidade avançada | Descarte/coleta automática, carteira com QR e vouchers, indicadores, integração externa com o ViaCEP |
 | Arquitetura MVVM | `Models/`, `ViewModels/`, `Controllers/` (seção Arquitetura) |
 | Paginação nas listagens | Todas as rotas `GET` de lista (`?pagina=&tamanho=`, máx. 50) |
 | Autenticação e autorização | JWT + perfis ADMIN/USER/ARTESAO |

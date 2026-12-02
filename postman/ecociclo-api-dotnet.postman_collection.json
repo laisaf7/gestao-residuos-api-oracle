@@ -946,6 +946,94 @@
           ]
         },
         {
+          "name": "Criar ponto so com o CEP (ViaCEP preenche o endereco)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pontos-coleta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pontos-coleta"
+              ]
+            },
+            "description": "Integracao externa: sem endereco, bairro, cidade e UF, a API consulta o ViaCEP e completa o que faltar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTipoResiduo\": {{tipoId}},\n  \"nome\": \"Ponto ViaCEP {{$timestamp}}\",\n  \"cep\": \"01310-100\",\n  \"capacidadeKg\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Endereco veio do ViaCEP\", () => { pm.expect(p.endereco).to.eql(\"Avenida Paulista\"); pm.expect(p.estado).to.eql(\"SP\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar ponto com CEP inexistente (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pontos-coleta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pontos-coleta"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTipoResiduo\": {{tipoId}},\n  \"nome\": \"Ponto CEP invalido\",\n  \"cep\": \"99999-999\",\n  \"capacidadeKg\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erro em ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Criar ponto com tipo inexistente (404)",
           "request": {
             "method": "POST",
