@@ -1,11 +1,34 @@
 # EcoCiclo · API de Gestão de Resíduos e Reciclagem (ASP.NET Core 8)
 
 Web service RESTful em **ASP.NET Core 8 + Entity Framework Core + Oracle**, para o tema ESG
-**"Gestão de Resíduos e Reciclagem"**. É o backend do app Android
-[EcoCiclo](https://github.com/laisaf7/eco-ciclo), que transforma recicláveis entregues em
-ecopontos em EcoMoedas para gastar no comércio do bairro.
+**"Gestão de Resíduos e Reciclagem"**, entregue na **Fase 4 do 2º ano da FIAP**. As regras de negócio
+são as do backend do app Android [EcoCiclo](https://github.com/laisaf7/eco-ciclo), que transforma
+recicláveis entregues em ecopontos em EcoMoedas para gastar no comércio do bairro.
 
 Protótipo navegável da jornada (sem instalar nada): https://eco-ciclo-web.vercel.app/
+
+📘 **Documentação técnica completa:** [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md). Cobre arquitetura,
+modelo de dados, regras de negócio, segurança, erros, exemplos de requisição e resposta,
+migrações e testes.
+
+## Origem: por que existe esta versão Oracle
+
+Esta API é **derivada da API do app EcoCiclo**, que está em outro repositório
+([`laisaf7/gestao-residuos-api`](https://github.com/laisaf7/gestao-residuos-api)):
+
+| | API do app EcoCiclo (produção) | Esta API (entrega da FIAP) |
+|---|---|---|
+| Stack | Java 17 + Spring Boot 3 | C# + ASP.NET Core 8 |
+| Banco | **PostgreSQL** (Neon) | **Oracle** (Oracle da FIAP ou Oracle XE no Docker) |
+| Hospedagem | Render | Local / Docker |
+
+- **Para publicar o app**, o banco precisa ser **PostgreSQL**: é o que a hospedagem gratuita usada (Render + Neon) oferece.
+- **Para a entrega da Fase 4 do 2º ano da FIAP**, era obrigatório usar **.NET 8** e o **banco Oracle da FIAP**
+  (ou SQL Server), com migrações.
+
+Por isso, a API do app foi copiada para cá, migrada de PostgreSQL para Oracle e reescrita em ASP.NET Core 8,
+mantendo as mesmas regras de negócio e os mesmos dados de exemplo. O app publicado continua usando a versão PostgreSQL.
+Recursos do app fora do escopo da entrega, como artigos de reaproveitamento e a loja do artesão, não foram portados.
 
 ## O que a API resolve
 
@@ -20,7 +43,20 @@ Protótipo navegável da jornada (sem instalar nada): https://eco-ciclo-web.verc
   coletas abertas, calculados no banco (`GROUP BY`/`COUNT`/`SUM`), com filtro por período.
 - **Integração com o ViaCEP:** ao cadastrar ou atualizar um ponto informando só o CEP, a API consulta
   o [ViaCEP](https://viacep.com.br) e preenche o endereço, o bairro, a cidade e a UF que faltarem, sem sobrescrever o que veio
-  na requisição. CEP inexistente dá 422. Se o ViaCEP estiver fora do ar (timeout de 5 s), o ponto é salvo sem o endereço.
+  na requisição. CEP inexistente dá 422. Veja abaixo o que acontece se o ViaCEP estiver fora do ar.
+
+### Se o ViaCEP estiver fora do ar
+
+O cadastro de pontos **não para**. A API foi feita para não depender de um serviço externo:
+
+- **O ponto é salvo mesmo assim**, só com o CEP e os campos enviados. Endereço, bairro, cidade e UF
+  ficam vazios (`null`) até alguém completar com `PUT /api/pontos-coleta/{id}`, informando os campos
+  à mão ou reenviando o CEP quando o ViaCEP voltar. O preenchimento não acontece sozinho depois.
+- **A resposta pode demorar até 5 s**: é o tempo máximo de espera pelo ViaCEP antes de seguir sem ele.
+- O log da API registra o aviso `ViaCEP indisponivel para o CEP …`.
+- **Na coleção do Postman, o teste "Criar ponto so com o CEP" falha**, porque espera o endereço vindo
+  do ViaCEP. Os outros testes da coleção não dependem dele.
+- **Os testes xUnit (`dotnet test`) não são afetados:** usam um ViaCEP simulado, inclusive fora do ar.
 
 ## Tecnologias
 
