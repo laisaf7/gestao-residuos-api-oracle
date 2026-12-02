@@ -25,6 +25,7 @@ public class ControllersStatus200Tests(EcoCicloFactory factory) : IClassFixture<
     [InlineData("/api/pontos-coleta/1")]                   // PontosColetaController
     [InlineData("/api/descartes")]                         // DescartesController
     [InlineData("/api/coletas")]                           // ColetasController
+    [InlineData("/api/notificacoes?naoLidas=true")]        // NotificacoesController
     [InlineData("/api/indicadores-sustentabilidade")]      // IndicadoresController
     public async Task Get_ReturnsHttpStatusCode200(string request)
     {

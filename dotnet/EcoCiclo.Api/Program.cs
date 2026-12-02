@@ -54,6 +54,7 @@ builder.Services.AddScoped<TipoResiduoService>();
 builder.Services.AddScoped<PontoColetaService>();
 builder.Services.AddScoped<DescarteService>();
 builder.Services.AddScoped<ColetaService>();
+builder.Services.AddScoped<NotificacaoService>();
 builder.Services.AddScoped<CarteiraService>();
 builder.Services.AddScoped<IndicadorService>();
 builder.Services.AddScoped<AuthService>();

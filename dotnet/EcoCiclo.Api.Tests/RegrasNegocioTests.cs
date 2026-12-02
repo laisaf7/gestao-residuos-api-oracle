@@ -82,6 +82,27 @@ public class RegrasNegocioTests
             new DescarteRequest { IdPontoColeta = ponto.Id, IdTipoResiduo = tipo.Id, QuantidadeKg = 1 }));
     }
 
+    [Fact]
+    public async Task Concluir_coleta_registra_o_peso_e_zera_o_ponto()
+    {
+        await using var db = NovoBanco();
+        var tipo = new TipoResiduo { Nome = "VIDRO", Categoria = "R", DestinacaoCorreta = "x" };
+        var ponto = new PontoColeta { Nome = "Ponto", TipoResiduo = tipo, CapacidadeKg = 10 };
+        db.AddRange(tipo, ponto);
+        await db.SaveChangesAsync();
+        await new DescarteService(db).RegistrarAsync(
+            new DescarteRequest { IdPontoColeta = ponto.Id, IdTipoResiduo = tipo.Id, QuantidadeKg = 9 });
+        var coleta = Assert.Single(db.Coletas);
+
+        var r = await new ColetaService(db).AtualizarAsync(coleta.Id, new ColetaUpdateRequest { Status = StatusColeta.CONCLUIDA });
+
+        Assert.Equal(StatusColeta.CONCLUIDA, r.Status);
+        Assert.Equal(9, r.QuantidadeColetadaKg);
+        Assert.Equal(0, ponto.QuantidadeAtualKg);
+        Assert.Equal(StatusPonto.DISPONIVEL, ponto.Status);
+        Assert.Contains(db.Notificacoes, n => n.Tipo == "COLETA_CONCLUIDA");
+    }
+
     // Banco em memoria: testa as regras sem depender do Oracle
     private static AppDbContext NovoBanco() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
