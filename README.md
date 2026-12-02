@@ -279,6 +279,29 @@ Inclui teste de contexto Spring e testes unitários:
 
 ## Collection do Postman
 
+### API .NET 8
+
+O arquivo `postman/ecociclo-api-dotnet.postman_collection.json` (também em `.zip`, para a entrega)
+cobre as rotas da API .NET. São 67 requisições em 10 pastas, todas com testes automáticos:
+
+- **Paginação:** `?pagina=&tamanho=` e o limite de 50 itens por página.
+- **Erros:** 400, 401, 403, 404 e 422, conferindo que saem em `application/problem+json`.
+- **Descarte:** o ponto passa do limite, a coleta automática é aberta e, ao ser concluída, zera o ponto.
+- **Carteira:** QR, resgate, resgate duplicado, voucher, transferência e saldo insuficiente.
+
+1. Suba a API (`cd dotnet && docker compose up --build`). A variável `baseUrl` já aponta para `http://localhost:8081`.
+2. No Postman: **Import** → selecione o arquivo → **Run collection**, com as pastas na ordem.
+   A pasta **1. Autenticacao** salva os tokens ADMIN, USER e ARTESAO sozinha.
+   A coleção pode ser rodada várias vezes no mesmo banco.
+
+Pela linha de comando:
+
+```
+npx newman run postman/ecociclo-api-dotnet.postman_collection.json
+```
+
+### API Java
+
 O arquivo `postman/gestao-residuos-api.postman_collection.json` contém **todos os endpoints**,
 organizados em pastas numeradas, com testes automáticos de status em cada requisição.
 
